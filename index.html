@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyahad Kids Academy Campus — регистрация</title>
+<meta name="description" content="Регистрация на образовательную программу для детей · Reģistrācija bērnu izglītības programmai">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="page">
+  <form id="form" class="card" novalidate>
+    <img id="banner" src="banner.jpg" alt="Beyahad Kids Academy Campus">
+    <header>
+      <h1 id="title"></h1>
+      <p id="sub-ru"></p>
+      <p id="sub-lv" lang="lv"></p>
+    </header>
+    <div class="body">
+      <section>
+        <h2><b>1</b><span>Информация о ребёнке · <i lang="lv">Informācija par bērnu</i></span></h2>
+        <div class="two">
+          <div class="field"><label for="childName">Имя и фамилия ребёнка · <i lang="lv">Bērna vārds un uzvārds</i><em> *</em></label>
+            <input id="childName" name="childName" placeholder="напр. Анна Коган / piem. Anna Kogane"></div>
+          <div class="field"><label for="dateOfBirth">Дата рождения · <i lang="lv">Dzimšanas datums</i><em> *</em></label>
+            <input id="dateOfBirth" name="dateOfBirth" inputmode="numeric" maxlength="10" placeholder="ДД.ММ.ГГГГ" aria-describedby="dobHint">
+            <small id="dobHint">Формат: ДД.ММ.ГГГГ / Formāts: DD.MM.GGGG</small></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="grade">Класс / год обучения · <i lang="lv">Klase / mācību gads</i></label>
+            <input id="grade" name="grade" placeholder="напр. 3 класс / piem. 3. klase"></div>
+          <div class="field"><label for="school">Школа · <i lang="lv">Skola</i><em> *</em></label>
+            <input id="school" name="school" placeholder="напр. Рижская 1-ая школа / piem. Rīgas 1. pamatskola"></div>
+        </div>
+        <div class="field"><label for="district">Район проживания · <i lang="lv">Dzīvesvietas rajons</i><em> *</em></label>
+          <input id="district" name="district" placeholder="напр. Рига, Центр / piem. Rīga, Centrs"></div>
+        <div class="field"><label for="medicalNotes">Аллергии, медицинские и диетические особенности · <i lang="lv">Alerģijas, medicīniskās un diētiskās īpatnības</i></label>
+          <textarea id="medicalNotes" name="medicalNotes" rows="2" placeholder="Укажите, если есть / Norādiet, ja ir"></textarea></div>
+        <div class="field"><label for="jewishRoots">Есть ли у ребёнка/семьи еврейские корни? · <i lang="lv">Vai bērnam/ģimenei ir ebreju saknes?</i></label>
+          <select id="jewishRoots" name="jewishRoots">
+            <option value="">Выберите... / Izvēlieties...</option>
+            <option value="Да">Да · Jā</option><option value="Нет">Нет · Nē</option>
+          </select></div>
+        <div class="field"><label for="communityPrograms">Участвовал(а) ли ребёнок ранее в программах еврейской общины? · <i lang="lv">Vai bērns iepriekš ir piedalījies ebreju kopienas programmās?</i></label>
+          <textarea id="communityPrograms" name="communityPrograms" rows="2" placeholder="Если да, укажите в каких / Ja jā, norādiet kādās"></textarea></div>
+      </section>
+      <hr>
+      <section>
+        <h2><b>2</b><span>Информация о родителе / опекуне · <i lang="lv">Informācija par vecāku / aizbildni</i></span></h2>
+        <div class="two">
+          <div class="field"><label for="parentName">Имя и фамилия · <i lang="lv">Vārds un uzvārds</i><em> *</em></label>
+            <input id="parentName" name="parentName" autocomplete="name" placeholder="напр. Ирина Коган / piem. Irīna Kogane"></div>
+          <div class="field"><label for="parentPhone">Телефон · <i lang="lv">Tālrunis</i><em> *</em></label>
+            <input id="parentPhone" name="parentPhone" type="tel" autocomplete="tel" placeholder="+371 ..."></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="parentEmail">Email · <i lang="lv">E-pasts</i><em> *</em></label>
+            <input id="parentEmail" name="parentEmail" type="email" autocomplete="email" placeholder="напр. email@example.com"></div>
+          <div class="field"><label for="emergencyContact">Экстренный контакт · <i lang="lv">Ārkārtas kontaktpersona</i></label>
+            <input id="emergencyContact" name="emergencyContact" placeholder="Кто ещё может забрать ребёнка / Kas vēl var paņemt bērnu"></div>
+        </div>
+      </section>
+      <hr>
+      <section>
+        <h2><b>3</b><span>Выбор программы · <i lang="lv">Programmas izvēle</i></span></h2>
+        <div id="program" role="group" aria-labelledby="programLabel">
+          <p class="label" id="programLabel">На что вы регистрируетесь? · <i lang="lv">Uz ko jūs reģistrējaties?</i><em> *</em></p>
+          <div id="types"></div>
+        </div>
+        <div id="total" hidden aria-live="polite"><span>Итого к оплате · <i lang="lv">Kopā apmaksai</i>:</span><strong id="sum"></strong></div>
+      </section>
+      <hr>
+      <section>
+        <h2><b>4</b><span>Дополнительно · <i lang="lv">Papildus</i></span></h2>
+        <div class="field"><label for="howHeard">Как узнали о программе? · <i lang="lv">Kā uzzinājāt par programmu?</i></label>
+          <select id="howHeard" name="howHeard">
+            <option value="">Выберите... / Izvēlieties...</option>
+            <option value="Рекомендация">Рекомендация · Ieteikums</option>
+            <option value="Соцсети">Соцсети · Sociālie tīkli</option>
+            <option value="Рассылка или сайт">Рассылка или сайт · Biļetens vai mājaslapa</option>
+            <option value="Другое">Другое · Cits</option>
+          </select></div>
+        <div class="field"><label for="wishes">Пожелания или вопросы к организаторам · <i lang="lv">Vēlējumi vai jautājumi organizatoriem</i></label>
+          <textarea id="wishes" name="wishes" rows="3" placeholder="Напишите, если есть / Rakstiet, ja ir"></textarea></div>
+        <div class="notice">
+          <p>Ваши персональные данные (имя, контактные данные, данные о детях) собираются исключительно для организации программы Beyahad Kids Academy Campus, включая учёт диетических потребностей и связь с вами. Данные хранятся Рижской еврейской общиной и не передаются третьим лицам, за исключением случаев, предусмотренных законом. Вы можете запросить удаление данных после окончания программы.</p>
+          <p lang="lv"><i>Jūsu personas dati (vārds, kontaktinformācija, dati par bērniem) tiek vākti tikai Beyahad Kids Academy Campus programmas organizēšanai, ieskaitot diētisku vajadzību uzskaiti un saziņu ar jums. Datus glabā Rīgas Ebreju kopiena, un tie netiek nodoti trešajām personām, izņemot likumā paredzētos gadījumus. Jūs varat pieprasīt datu dzēšanu pēc programmas beigām.</i></p>
+        </div>
+        <label class="consent"><input type="checkbox" id="photoConsent"><span>Я даю согласие на фото/видеосъёмку моего ребёнка в рамках программы<br><i lang="lv">Es piekrītu sava bērna foto/video uzņemšanai programmas ietvaros</i></span></label>
+        <label class="consent"><input type="checkbox" id="termsAccepted"><span>Я согласен(на) на обработку и хранение моих персональных данных в указанных целях <em>*</em><br><i lang="lv">Es piekrītu savu personas datu apstrādei un glabāšanai norādītajiem mērķiem</i></span></label>
+      </section>
+      <div class="hp" aria-hidden="true"><input id="website" tabindex="-1" autocomplete="off"></div>
+      <button id="submit" type="submit">Отправить регистрацию · Nosūtīt reģistrāciju</button>
+    </div>
+  </form>
+  <div id="done" class="card" hidden>
+    <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.8 10A10 10 0 1 1 17 3.3"/><path d="m9 11 3 3L22 4"/></svg></div>
+    <h1 tabindex="-1">Регистрация отправлена!</h1>
+    <p class="xs" lang="lv"><i>Reģistrācija nosūtīta!</i></p>
+    <p>Спасибо, что зарегистрировали ребёнка на программу Beyahad Kids Academy Campus. Мы свяжемся с вами для подтверждения оплаты.</p>
+    <p class="xs" lang="lv"><i>Paldies, ka reģistrējāt bērnu Beyahad Kids Academy Campus programmai. Mēs sazināsimies ar jums, lai apstiprinātu apmaksu.</i></p>
+    <button type="button" id="again">Зарегистрировать ещё одного ребёнка · Reģistrēt vēl vienu bērnu</button>
+  </div>
+</main>
+<div id="toast" role="alert"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
