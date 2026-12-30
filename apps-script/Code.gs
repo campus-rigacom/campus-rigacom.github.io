@@ -3,7 +3,8 @@
  * Вставить: таблица → Расширения → Apps Script. Затем запустить setup().
  */
 const SHEET_NAME = 'Заявки';
-const NOTIFY_EMAIL = '';      // куда слать уведомления о новых заявках; пусто = не слать
+const SETTINGS_NAME = 'Настройки';
+const NOTIFY_LABEL = 'Email для уведомлений'; // адреса пишутся на листе «Настройки», а не здесь: этот код открыт всем
 const CONFIRM_PARENT = false; // true = родителю уходит письмо-подтверждение
 
 const COLUMNS = [
@@ -74,12 +75,30 @@ function doPost(e) {
   }
 }
 
+/** Адреса с листа «Настройки», через запятую. Пустая ячейка = не слать. */
+function notifyEmails_() {
+  const sheet = getSheet_().getParent().getSheetByName(SETTINGS_NAME);
+  if (!sheet) return '';
+  const row = sheet.getDataRange().getValues().find(r => String(r[0]).trim() === NOTIFY_LABEL);
+  return row ? String(row[1] || '').split(/[,;\s]+/).filter(String).join(',') : '';
+}
+
 function mail_(d) {
-  const what = [d.registrationType, d.sprints, d.classes, d.total + '€'].filter(String).join('\n');
-  if (NOTIFY_EMAIL) MailApp.sendEmail(NOTIFY_EMAIL, 'Новая заявка на Campus', 'В таблице новая заявка.\n\n' + what);
+  const program = [d.registrationType, d.sprints, 'Даты: ' + d.classes, 'Сумма: ' + d.total + '€'].filter(String).join('\n');
+  const to = notifyEmails_();
+  if (to) {
+    // Сведения о здоровье в письмо не попадают, только напоминание посмотреть в таблице
+    MailApp.sendEmail(to, 'Campus: новая заявка — ' + String(d.childName).replace(/\s+/g, ' ').slice(0, 80), [
+      'Ребёнок: ' + d.childName + ', дата рождения ' + String(d.dateOfBirth).split('-').reverse().join('.'),
+      'Родитель: ' + d.parentName, 'Телефон: ' + d.parentPhone, 'Email: ' + d.parentEmail, '', program,
+      d.medicalNotes ? '\nРодитель заполнил поле об аллергиях и особенностях, смотрите в таблице.' : '',
+      d.wishes ? '\nПожелания: ' + d.wishes : '',
+      '\nТаблица: ' + getSheet_().getParent().getUrl()
+    ].join('\n'), { name: 'Beyahad Kids Academy Campus' });
+  }
   if (CONFIRM_PARENT) MailApp.sendEmail(d.parentEmail, 'Beyahad Kids Academy Campus: заявка получена · pieteikums saņemts',
     'Спасибо за регистрацию! Мы свяжемся с вами для подтверждения оплаты.\n' +
-    'Paldies par reģistrāciju! Mēs sazināsimies ar jums, lai apstiprinātu apmaksu.\n\n' + what);
+    'Paldies par reģistrāciju! Mēs sazināsimies ar jums, lai apstiprinātu apmaksu.\n\n' + program);
 }
 
 function doGet() { return json_({ ok: true, service: 'campus-form' }); }
