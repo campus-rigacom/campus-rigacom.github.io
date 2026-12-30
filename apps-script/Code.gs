@@ -4,7 +4,9 @@
  */
 const SHEET_NAME = 'Заявки';
 const SETTINGS_NAME = 'Настройки';
+const PROGRAM_NAME = 'Программа';
 const NOTIFY_LABEL = 'Email для уведомлений'; // адреса пишутся на листе «Настройки», а не здесь: этот код открыт всем
+const CLOSE_TIME = '11:00';   // в день занятия запись закрывается в это время по Риге
 const CONFIRM_PARENT = false; // true = родителю уходит письмо-подтверждение
 
 const COLUMNS = [
@@ -23,6 +25,7 @@ const REQUIRED = ['submissionId', 'childName', 'dateOfBirth', 'school', 'distric
 function setup() {
   PropertiesService.getScriptProperties().setProperty('SHEET_ID', SpreadsheetApp.getActiveSpreadsheet().getId());
   getSheet_();
+  showStatus_(SpreadsheetApp.getActiveSpreadsheet());
 }
 
 function getSheet_() {
@@ -36,6 +39,107 @@ function getSheet_() {
     sheet.setFrozenRows(1);
   }
   return sheet;
+}
+
+/** Значение с листа «Настройки» по названию параметра. */
+function setting_(book, label) {
+  const sheet = book.getSheetByName(SETTINGS_NAME);
+  const row = sheet && sheet.getDataRange().getValues().find(r => String(r[0]).trim() === label);
+  return row ? row[1] : '';
+}
+
+function isoDate_(v, zone) {
+  if (Object.prototype.toString.call(v) === '[object Date]') return isNaN(v) ? null : Utilities.formatDate(v, zone, 'yyyy-MM-dd');
+  const m = String(v).trim().match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);
+  if (!m) return null;
+  const iso = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'), d = new Date(iso + 'T00:00:00Z');
+  return !isNaN(d) && d.toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+function price_(v) {
+  const n = typeof v === 'number' ? v : Number(String(v).replace('€', '').replace(',', '.').trim() || NaN);
+  return isFinite(n) && n >= 0 ? n : null;
+}
+
+/** Читает листы «Программа» и «Настройки». errors не пуст = показывать это на форме нельзя. */
+function readProgram_(book) {
+  const errors = [], sprints = [], dates = {}, numbers = {}, zone = book.getSpreadsheetTimeZone();
+  const sheet = book.getSheetByName(PROGRAM_NAME);
+  if (!sheet) return { errors: ['Нет листа «' + PROGRAM_NAME + '»'] };
+  // Строка 1 — статус, строка 2 — заголовки, дальше спринты:
+  // №, название рус., лат., цена, галочка «закрыть спринт», затем пары «дата, галочка закрыть занятие»
+  sheet.getDataRange().getValues().slice(2).forEach((r, i) => {
+    if (r.every(v => typeof v === 'boolean' || String(v).trim() === '')) return;
+    const at = 'Строка ' + (i + 3) + ': ', number = Number(r[0]), price = price_(r[3]);
+    const s = { id: 'sprint' + number, number: number, ru: String(r[1]).trim(), lv: String(r[2]).trim(), price: price, closed: r[4] === true, dates: [], closedDates: [] };
+    if (!Number.isInteger(number) || number < 1) errors.push(at + 'укажите номер спринта');
+    else if (numbers[number]) errors.push(at + 'номер ' + number + ' уже есть');
+    numbers[number] = true;
+    if (!s.ru) errors.push(at + 'нет названия на русском');
+    if (!s.lv) errors.push(at + 'нет названия на латышском');
+    if (price === null) errors.push(at + 'цена должна быть числом');
+    r.slice(5).forEach((v, k, cells) => {
+      if (k % 2 || String(v).trim() === '') return;
+      const d = isoDate_(v, zone);
+      if (!d) errors.push(at + 'не понимаю дату «' + v + '», нужен вид 10.01.2027');
+      else if (dates[d]) errors.push(at + 'дата ' + d.split('-').reverse().join('.') + ' повторяется');
+      else { dates[d] = true; s.dates.push(d); if (cells[k + 1] === true) s.closedDates.push(d); }
+    });
+    if (!s.dates.length) errors.push(at + 'нет ни одной даты');
+    s.dates.sort();
+    sprints.push(s);
+  });
+  if (!sprints.length) errors.push('Нет ни одного спринта');
+  if (!errors.length) sprints.sort((a, b) => a.dates[0] < b.dates[0] ? -1 : 1);
+
+  const classPrice = price_(setting_(book, 'Цена отдельного занятия, €'));
+  const fullPrice = price_(setting_(book, 'Цена занятия при записи на всё полугодие, €'));
+  const ru = String(setting_(book, 'Подзаголовок, русский')).trim(), lv = String(setting_(book, 'Подзаголовок, латышский')).trim();
+  if (classPrice === null) errors.push('«Настройки»: проверьте цену отдельного занятия');
+  if (fullPrice === null) errors.push('«Настройки»: проверьте цену занятия при записи на полугодие');
+  if (!ru || !lv) errors.push('«Настройки»: заполните подзаголовок на двух языках');
+  return { errors: errors, program: { subtitle: { ru: ru, lv: lv }, classPrice: classPrice, fullCoursePerClass: fullPrice, closeTime: CLOSE_TIME, sprints: sprints } };
+}
+
+/** Программа для формы. Если в таблице ошибка, отдаёт последнюю исправную версию. */
+function currentProgram_(book) {
+  const props = PropertiesService.getScriptProperties(), res = readProgram_(book), saved = props.getProperty('PROGRAM');
+  if (res.errors.length) return saved ? JSON.parse(saved) : null;
+  const json = JSON.stringify(res.program);
+  if (json !== saved) props.setProperty('PROGRAM', json);
+  return res.program;
+}
+
+/** Срабатывает сам при правке таблицы: пишет в первую строку «Программы», всё ли в порядке. */
+function onEdit(e) {
+  if ([PROGRAM_NAME, SETTINGS_NAME].indexOf(e.range.getSheet().getName()) >= 0) showStatus_(e.source);
+}
+function showStatus_(book) {
+  const errors = readProgram_(book).errors, sheet = book.getSheetByName(PROGRAM_NAME);
+  if (!sheet) return;
+  sheet.getRange(1, 1).setValue(errors.length
+    ? '⚠️ Форма показывает прежнюю программу. Исправьте: ' + errors.join('; ')
+    : '✅ Всё в порядке: форма показывает эту программу')
+    .setBackground(errors.length ? '#fbd9d3' : '#dcebc8');
+}
+
+/** Пересчитывает заявку по таблице. null = такого выбора в программе уже нет. */
+function order_(program, choice, now) {
+  const classes = [], ids = choice.ids || [], open = d => now < d + 'T' + CLOSE_TIME;
+  program.sprints.forEach(s => s.dates.forEach(d => classes.push({ d: d, s: s })));
+  const left = classes.filter(c => open(c.d) && c.s.closedDates.indexOf(c.d) < 0), short = c => c.d.slice(8) + '.' + c.d.slice(5, 7);
+  if (choice.type === 'full') return left.length
+    ? { total: left.length * program.fullCoursePerClass, sprints: '', classes: left.map(short).join(', ') } : null;
+  if (!ids.length) return null;
+  if (choice.type === 'sprints') {
+    const list = program.sprints.filter(s => ids.indexOf(s.id) >= 0 && !s.closed && open(s.dates[0]));
+    return list.length !== ids.length ? null : {
+      total: list.reduce((a, s) => a + s.price, 0),
+      sprints: list.map(s => 'Спринт ' + s.number + ' «' + s.ru + '»').join('; '),
+      classes: classes.filter(c => list.indexOf(c.s) >= 0).map(short).join(', ') };
+  }
+  const list = left.filter(c => ids.indexOf(c.d) >= 0);
+  return list.length !== ids.length ? null : { total: list.length * program.classPrice, sprints: '', classes: list.map(short).join(', ') };
 }
 
 function cell_(v) {
@@ -53,6 +157,14 @@ function doPost(e) {
     REQUIRED.forEach(k => { if (!String(d[k] || '').trim()) throw new Error('Не заполнено: ' + k); });
     if (d.termsAccepted !== true) throw new Error('Нет согласия на обработку данных');
     if (typeof d.total !== 'number' || !isFinite(d.total)) throw new Error('Неверная сумма');
+
+    const program = d.choice && currentProgram_(getSheet_().getParent());
+    if (program) {
+      const order = order_(program, d.choice, Utilities.formatDate(new Date(), 'Europe/Riga', "yyyy-MM-dd'T'HH:mm"));
+      // Сравниваем и даты: за ту же сумму расписание могло измениться
+      if (!order || order.total !== d.total || order.classes !== d.classes) return json_({ ok: false, program: program });
+      Object.assign(d, order);
+    }
 
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -77,10 +189,7 @@ function doPost(e) {
 
 /** Адреса с листа «Настройки», через запятую. Пустая ячейка = не слать. */
 function notifyEmails_() {
-  const sheet = getSheet_().getParent().getSheetByName(SETTINGS_NAME);
-  if (!sheet) return '';
-  const row = sheet.getDataRange().getValues().find(r => String(r[0]).trim() === NOTIFY_LABEL);
-  return row ? String(row[1] || '').split(/[,;\s]+/).filter(String).join(',') : '';
+  return String(setting_(getSheet_().getParent(), NOTIFY_LABEL)).split(/[,;\s]+/).filter(String).join(',');
 }
 
 function mail_(d) {
@@ -101,5 +210,9 @@ function mail_(d) {
     'Paldies par reģistrāciju! Mēs sazināsimies ar jums, lai apstiprinātu apmaksu.\n\n' + program);
 }
 
-function doGet() { return json_({ ok: true, service: 'campus-form' }); }
+/** Форма при открытии забирает отсюда программу. */
+function doGet() {
+  try { return json_({ ok: true, program: currentProgram_(getSheet_().getParent()) }); }
+  catch (err) { console.error(err); return json_({ ok: false, error: 'Программа недоступна' }); }
+}
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

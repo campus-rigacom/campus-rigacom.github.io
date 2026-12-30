@@ -41,6 +41,7 @@ input[type=checkbox]:checked{background:var(--green) url("data:image/svg+xml,%3C
 .opt.past{opacity:.5;cursor:not-allowed;border-color:var(--border);background:hsl(36 20% 88%/.3)}
 .tag{margin-left:8px;font-size:12px;color:var(--muted-fg)}
 .sub{padding-left:8px;display:grid;gap:10px}
+.loading{font-size:14px;color:var(--muted-fg)}
 .pasthead{margin-top:12px;color:var(--muted-fg)}
 #total{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-radius:16px;background:hsl(88 52% 42%/.1);border:1px solid hsl(88 52% 42%/.3);font-size:14px;font-weight:700}
 #sum{font-size:24px;line-height:32px;font-weight:800;color:var(--green)}
