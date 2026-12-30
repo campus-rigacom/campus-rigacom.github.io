@@ -15,7 +15,7 @@ window.CAMPUS = {
   // Даты в формате ГГГГ-ММ-ДД. Прошедшие занятия и начавшиеся спринты
   // становятся серыми сами, по дате в Риге.
   sprints: [
-    { id: "sprint4", number: 4, ru: "Еврейские супергерои", lv: "Ebreju supervaroņi", price: 40,
+    { id: "sprint4", number: 4, ru: "Театр еврейских героев", lv: "Ebreju varoņu teātris", price: 40,
       dates: ["2027-01-10", "2027-01-17", "2027-01-24"] },
     { id: "sprint5", number: 5, ru: "Еврейские учёные", lv: "Ebreju zinātnieki", price: 50,
       dates: ["2027-02-07", "2027-02-14", "2027-02-21", "2027-02-28"] },
